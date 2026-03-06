@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Spicy Media — БЗ Генератор</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{background:#0e0e0e;font-family:'Inter',sans-serif;color:#e0e0e0;}
+    ::-webkit-scrollbar{width:4px;}
+    ::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:2px;}
+    textarea:focus{outline:none;border-color:#FF4D00!important;box-shadow:0 0 0 2px rgba(255,77,0,0.1);}
+    .svc{transition:all .15s;cursor:pointer;}
+    .svc:hover{border-color:#FF4D00!important;color:#fff!important;}
+    .gbtn{transition:all .2s;}
+    .gbtn:hover:not(:disabled){background:#e04400!important;}
+    .row{transition:background .1s;}
+    .row:hover{background:#161616!important;}
+    .cpbtn{opacity:0;transition:opacity .1s;}
+    .row:hover .cpbtn{opacity:1;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const SERVICES = {
+  google: {
+    label: "Google Ads", icon: "🔍",
+    categories: [
+      "Старт работ","Описание проекта","Цель","Целевая аудитория",
+      "Стоимость нового клиента","Ссылка на сайт","Сроки","Бюджет",
+      "Чат команды по проекту","Языки","Фото и видео","Средний чек",
+      "Текущие каналы привлечения","Геолокация","Воронка","LTV",
+      "Результаты прошлых запусков","Офферы и акценты","Конкуренты",
+      "Принятие решения","Часы приёма звонков","Телефон",
+      "CRM и обработка заявок","Скрипты продаж",
+      "Канал коммуникации с лидами","Оценка клиента",
+    ],
+    extra: "Обрати особое внимание на: геолокацию и ZIP-коды, бюджет (день/месяц), стоимость клиента с прошлых запусков, воронку (куда ведём трафик — сайт/квиз/мессенджер), наличие Google Ads кабинета, конверсию лид→заказ."
+  },
+  target: {
+    label: "Таргет (Meta)", icon: "🎯",
+    categories: [
+      "Старт работ","Описание проекта","Цель","Целевая аудитория",
+      "Ссылка на сайт","Ссылка на Instagram","Ссылка на квиз",
+      "Сроки","Бюджет","Чат команды по проекту","Языки",
+      "Фото и видео","Средний чек","Текущие каналы привлечения",
+      "Геолокация","Воронка","LTV","Результаты прошлых запусков",
+      "Офферы и акценты","Конкуренты","Что не устроило прошлых подрядчиков",
+      "Принятие решения","CRM и обработка заявок",
+      "Бизнес-модель клиента","Важное","Оценка клиента",
+    ],
+    extra: "Обрати особое внимание на: воронку (квиз/сайт/мессенджер), Instagram-аккаунт, квиз, что не устроило прошлых подрядчиков, бизнес-модель клиента, геолокацию с исключениями, стоимость лида с прошлых запусков."
+  },
+  seo: {
+    label: "SEO / Local SEO", icon: "📈",
+    categories: [
+      "Старт работ","Описание проекта","Цель","Целевая аудитория",
+      "Ссылка на сайт","Сроки","Бюджет","Чат команды по проекту",
+      "Языки","Фото и видео","Средний чек",
+      "Текущие каналы привлечения","Геолокация","Гео Google Ads",
+      "LTV","Результаты прошлых запусков","Офферы и акценты",
+      "Конкуренты","Принятие решения","Часы приёма звонков",
+      "Телефон","CRM и обработка заявок",
+      "Маркетинговая стратегия","Оценка клиента",
+    ],
+    extra: "Обрати особое внимание на: ZIP-коды и геолокацию (критично для Local SEO), телефон для GMB, маркетинговую стратегию если есть, текущие позиции в Google, наличие Google My Business."
+  }
+};
+
+const buildPrompt = (serviceKey) => {
+  const svc = SERVICES[serviceKey];
+  return `Ты помогаешь маркетинговому агентству Spicy Media составлять базу знаний по проекту на основе транскрибации созвона с клиентом и заполненного брифа.\n\nНаправление: ${svc.label}\n\nТвоя задача — извлечь только факты из материалов. Ничего не придумывай. Если данных нет — напиши "⬜ уточнить у клиента".\n\n${svc.extra}\n\nВерни строго JSON-массив:\n[{ "category": "...", "value": "..." }, ...]\n\nКатегории в таком порядке:\n${svc.categories.map((c,i)=>`${i+1}. ${c}`).join("\n")}\n\nПравила:\n- Только факты из материалов\n- Если нет данных — "⬜ уточнить у клиента"\n- Многострочные значения разделяй \\n\n- Верни ТОЛЬКО валидный JSON, без markdown и пояснений`;
+};
+
+function App() {
+  const [service, setService] = React.useState("google");
+  const [brief, setBrief] = React.useState("");
+  const [transcript, setTranscript] = React.useState("");
+  const [result, setResult] = React.useState(null);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const [copied, setCopied] = React.useState(null);
+  const resultRef = React.useRef(null);
+
+  const generate = async () => {
+    if (!brief.trim() && !transcript.trim()) { setError("Добавь хотя бы один источник данных"); return; }
+    setError(""); setLoading(true); setResult(null);
+    const userMessage = [
+      transcript.trim() ? `ТРАНСКРИБАЦИЯ СОЗВОНА:\n${transcript.trim()}` : "",
+      brief.trim() ? `БРИФ КЛИЕНТА:\n${brief.trim()}` : "",
+    ].filter(Boolean).join("\n\n");
+    try {
+      const response = await fetch("/.netlify/functions/claude", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 4000,
+          system: buildPrompt(service),
+          messages: [{ role: "user", content: userMessage }],
+        }),
+      });
+      const data = await response.json();
+      const text = data.content?.map(i => i.text || "").join("") || "";
+      const clean = text.replace(/```json|```/g, "").trim();
+      const parsed = JSON.parse(clean);
+      setResult(parsed);
+      setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
+    } catch(e) {
+      setError("Ошибка при генерации. Проверь API ключ в настройках Netlify.");
+    } finally { setLoading(false); }
+  };
+
+  const copyVal = (val, idx) => {
+    navigator.clipboard.writeText(val);
+    setCopied(idx);
+    setTimeout(() => setCopied(null), 1500);
+  };
+
+  const copyAll = () => {
+    if (!result) return;
+    navigator.clipboard.writeText(result.map(r=>`${r.category}\t${r.value}`).join("\n"));
+    setCopied("all");
+    setTimeout(() => setCopied(null), 2000);
+  };
+
+  const isEmpty = v => !v || v.includes("⬜");
+
+  return (
+    <div style={{minHeight:"100vh",background:"#0e0e0e"}}>
+      {/* HEADER */}
+      <div style={{background:"#0e0e0e",borderBottom:"1px solid #1c1c1c",padding:"14px 28px",display:"flex",alignItems:"center",justifyContent:"space-between",position:"sticky",top:0,zIndex:20}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <div style={{width:34,height:34,background:"#FF4D00",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,fontSize:17,color:"#fff",fontFamily:"Georgia,serif"}}>S</div>
+          <div>
+            <div style={{fontSize:13,fontWeight:700,color:"#fff",letterSpacing:"-0.02em"}}>Spicy Media</div>
+            <div style={{fontSize:10,color:"#444",letterSpacing:"0.06em",fontWeight:500}}>БЗ ГЕНЕРАТОР</div>
+          </div>
+        </div>
+        <div style={{fontSize:10,color:"#333",background:"#141414",border:"1px solid #1c1c1c",padding:"3px 10px",borderRadius:20}}>v1.0</div>
+      </div>
+
+      <div style={{maxWidth:980,margin:"0 auto",padding:"28px 20px"}}>
+
+        {/* TABS */}
+        <div style={{marginBottom:24}}>
+          <div style={{fontSize:10,color:"#444",letterSpacing:"0.1em",marginBottom:10,fontWeight:600}}>ВЫБЕРИ НАПРАВЛЕНИЕ</div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+            {Object.entries(SERVICES).map(([key,svc])=>(
+              <button key={key} className="svc" onClick={()=>{setService(key);setResult(null);}} style={{
+                padding:"9px 18px",background:service===key?"#FF4D00":"#141414",
+                border:`1px solid ${service===key?"#FF4D00":"#252525"}`,borderRadius:8,
+                color:service===key?"#fff":"#666",fontSize:13,fontWeight:service===key?600:400,
+                fontFamily:"inherit",display:"flex",alignItems:"center",gap:7,
+              }}>
+                <span style={{fontSize:15}}>{svc.icon}</span>{svc.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* INPUTS */}
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:14,marginBottom:14}}>
+          {[
+            {label:"ТРАНСКРИБАЦИЯ СОЗВОНА",val:transcript,set:setTranscript,ph:"Вставь текст транскрибации..."},
+            {label:"БРИФ КЛИЕНТА",val:brief,set:setBrief,ph:"Вставь ответы из брифа..."},
+          ].map(({label,val,set,ph})=>(
+            <div key={label}>
+              <div style={{fontSize:10,color:"#444",letterSpacing:"0.1em",marginBottom:8,fontWeight:600}}>{label}</div>
+              <textarea value={val} onChange={e=>set(e.target.value)} placeholder={ph} rows={10} style={{
+                width:"100%",background:"#141414",border:"1px solid #252525",borderRadius:8,
+                padding:"12px 14px",color:"#bbb",fontSize:12,lineHeight:1.75,
+                fontFamily:"inherit",resize:"vertical",
+              }}/>
+            </div>
+          ))}
+        </div>
+
+        {error&&<div style={{background:"#180f0f",border:"1px solid #3a1515",borderRadius:6,padding:"9px 14px",fontSize:12,color:"#f87171",marginBottom:12}}>{error}</div>}
+
+        <button className="gbtn" onClick={generate} disabled={loading} style={{
+          width:"100%",padding:"13px",background:loading?"#141414":"#FF4D00",
+          border:"none",borderRadius:8,color:loading?"#444":"#fff",
+          fontSize:13,fontWeight:700,cursor:loading?"not-allowed":"pointer",
+          fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:10,marginBottom:36,
+        }}>
+          {loading?(
+            <React.Fragment>
+              <div style={{width:14,height:14,border:"2px solid #2a2a2a",borderTopColor:"#FF4D00",borderRadius:"50%",animation:"spin .8s linear infinite"}}/>
+              Генерирую базу знаний...
+            </React.Fragment>
+          ):`Сгенерировать БЗ — ${SERVICES[service].label} ${SERVICES[service].icon}`}
+        </button>
+
+        {/* RESULT */}
+        {result&&(
+          <div ref={resultRef} style={{animation:"fadeUp .4s ease"}}>
+            <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:14}}>
+              <div>
+                <div style={{fontSize:15,fontWeight:700,color:"#fff"}}>База знаний готова ✓</div>
+                <div style={{fontSize:11,color:"#444",marginTop:3}}>{result.length} строк · {SERVICES[service].label}</div>
+              </div>
+              <button onClick={copyAll} style={{
+                background:copied==="all"?"#0d1f0d":"#141414",
+                border:`1px solid ${copied==="all"?"#22c55e":"#252525"}`,
+                borderRadius:6,padding:"7px 14px",
+                color:copied==="all"?"#22c55e":"#666",
+                fontSize:11,cursor:"pointer",fontFamily:"inherit",fontWeight:500,
+              }}>{copied==="all"?"✓ Скопировано":"Копировать всё"}</button>
+            </div>
+
+            <div style={{display:"grid",gridTemplateColumns:"230px 1fr 34px",background:"#141414",borderRadius:"8px 8px 0 0",border:"1px solid #252525",borderBottom:"2px solid #FF4D00",padding:"9px 16px"}}>
+              {["Категория","Описание",""].map((h,i)=>(
+                <div key={i} style={{fontSize:10,color:"#444",fontWeight:600,letterSpacing:"0.07em"}}>{h}</div>
+              ))}
+            </div>
+
+            <div style={{border:"1px solid #252525",borderTop:"none",borderRadius:"0 0 8px 8px",overflow:"hidden"}}>
+              {result.map((row,idx)=>(
+                <div key={idx} className="row" style={{
+                  display:"grid",gridTemplateColumns:"230px 1fr 34px",
+                  borderBottom:idx<result.length-1?"1px solid #161616":"none",
+                  background:idx%2===0?"#0e0e0e":"#111",minHeight:42,
+                }}>
+                  <div style={{padding:"11px 16px",fontSize:12,fontWeight:600,color:isEmpty(row.value)?"#333":"#FF4D00",borderRight:"1px solid #161616",lineHeight:1.5,display:"flex",alignItems:"flex-start"}}>
+                    {row.category}
+                  </div>
+                  <div style={{padding:"11px 16px",fontSize:12,lineHeight:1.75,color:isEmpty(row.value)?"#2e2e2e":"#c0c0c0",fontStyle:isEmpty(row.value)?"italic":"normal",whiteSpace:"pre-wrap"}}>
+                    {row.value||"⬜ уточнить у клиента"}
+                  </div>
+                  <div className="cpbtn" style={{display:"flex",alignItems:"flex-start",paddingTop:9,justifyContent:"center"}}>
+                    <button onClick={()=>copyVal(row.value,idx)} style={{background:"none",border:"none",cursor:"pointer",padding:4,color:copied===idx?"#22c55e":"#333",fontSize:13}}>
+                      {copied===idx?"✓":"⎘"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{marginTop:10,fontSize:10,color:"#252525",textAlign:"center"}}>⬜ — нет данных в источниках · уточнить у клиента</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
